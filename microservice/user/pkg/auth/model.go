@@ -14,19 +14,12 @@ type OauthManagerModel struct {
 	clientSecret   string
 }
 
-var OauthManager *OauthManagerModel
-
-func (m *OauthManagerModel) Init() {
-	OauthManager = new(OauthManagerModel)
-
-	if clientID != "" && clientSecret != "" {
-		OauthManager.SetClient(clientID, clientSecret)
+// NewOAuthManager 为单次团队登录创建独立的令牌状态。
+func NewOAuthManager() *OauthManagerModel {
+	return &OauthManagerModel{
+		clientID:     clientID,
+		clientSecret: clientSecret,
 	}
-}
-
-func (m *OauthManagerModel) SetClient(clientID, clientSecret string) {
-	m.clientID = clientID
-	m.clientSecret = clientSecret
 }
 
 func (m *OauthManagerModel) checkTokenValid() bool {
