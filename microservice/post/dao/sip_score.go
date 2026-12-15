@@ -217,12 +217,13 @@ func (d *Dao) ListSipScoreHottestWithCursor(lastID uint32, lastCount uint32, lim
 	return d.listSipScoreByUintFieldWithCursor(domain, "participant_count", orderDirDesc, lastID, lastCount, limit, tx...)
 }
 
-func (d *Dao) ListSipScoreByCreator(userID uint32, offset uint32, limit uint32, lastID uint32, pagination bool) ([]*SipScoreModel, error) {
+func (d *Dao) ListSipScoreByCreator(userID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]*SipScoreModel, error) {
 	if limit == 0 {
 		limit = 20
 	}
 
-	db := d.DB.Model(&SipScoreModel{}).Where("creator_id = ?", userID).Order("id DESC")
+	db := d.DB.Model(&SipScoreModel{}).Where("creator_id = ?", userID).
+		Where("sip_scores.domain IN ?", domains).Order("id DESC")
 	if pagination {
 		db = db.Offset(int(offset)).Limit(int(limit))
 		if lastID != 0 {
@@ -235,13 +236,14 @@ func (d *Dao) ListSipScoreByCreator(userID uint32, offset uint32, limit uint32, 
 	return sipScores, err
 }
 
-func (d *Dao) ListCollectedSipScoreByUser(userID uint32, offset uint32, limit uint32, lastID uint32, pagination bool) ([]*SipScoreModel, error) {
+func (d *Dao) ListCollectedSipScoreByUser(userID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]*SipScoreModel, error) {
 	if limit == 0 {
 		limit = 20
 	}
 
 	db := d.DB.Model(&SipScoreModel{}).
 		Joins("JOIN collections ON collections.content_id = sip_scores.id AND collections.content_type = ? AND collections.user_id = ? AND collections.deleted_at = 0", 2, userID).
+		Where("sip_scores.domain IN ?", domains).
 		Order("collections.created_at DESC, collections.id DESC")
 	if pagination {
 		db = db.Offset(int(offset)).Limit(int(limit))

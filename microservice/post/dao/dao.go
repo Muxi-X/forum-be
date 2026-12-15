@@ -26,12 +26,12 @@ type Interface interface {
 	Transaction(fc func(tx *gorm.DB) error) error
 
 	CreatePost(*PostModel) (uint32, error)
-	ListUserCreatedPost(uint32, uint32, uint32, uint32, bool) ([]uint32, error)
-	ListCollectionPostIDsByUser(uint32, uint32, uint32, uint32, bool) ([]uint32, error)
+	ListUserCreatedPost(creatorID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]uint32, error)
+	ListCollectionPostIDsByUser(userID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]uint32, error)
 	ListMainPost(*PostModel, string, uint32, uint32, uint32, bool, string, uint32) ([]*PostInfo, error)
 	GetPostInfo(uint32) (*PostInfo, error)
 	GetPost(uint32) (*PostModel, error)
-	ListPostInfoByPostIds([]uint32, *PostModel, uint32, uint32, uint32, bool) ([]*pb.PostPartInfo, error)
+	ListPostInfoByPostIds(postIDs []uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]*pb.PostPartInfo, error)
 	DeletePost(uint32, ...*gorm.DB) error
 	ChangeQualityPost(uint32, bool) error
 	CountPostByTime(string, string) (int, error)
@@ -73,8 +73,8 @@ type Interface interface {
 	ListSipScoreHottestWithCursor(lastID uint32, lastCount uint32, limit uint32, domain string, tx ...*gorm.DB) ([]*SipScoreModel, error)
 	SearchSipScore(keyword string, limit uint32, domain string) ([]*SipScoreModel, error)
 	SearchSipScoreWithCursor(keyword string, lastID uint32, lastCreatedAt time.Time, limit uint32, domain string) ([]*SipScoreModel, error)
-	ListSipScoreByCreator(userID uint32, offset uint32, limit uint32, lastID uint32, pagination bool) ([]*SipScoreModel, error)
-	ListCollectedSipScoreByUser(userID uint32, offset uint32, limit uint32, lastID uint32, pagination bool) ([]*SipScoreModel, error)
+	ListSipScoreByCreator(userID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]*SipScoreModel, error)
+	ListCollectedSipScoreByUser(userID uint32, domains []string, offset, limit, lastID uint32, pagination bool) ([]*SipScoreModel, error)
 	BatchListSipScoreEntriesHottest(sipScoreIDs []uint32, limit uint32, tx ...*gorm.DB) (map[uint32][]*SipScoreEntryModel, error)
 	GetSipScoreEntry(sipScoreID, entryID uint32, tx ...*gorm.DB) (*SipScoreEntryModel, error)
 	CreateSipScoreEntryCommentRating(rating *SipScoreEntryCommentRating, tx ...*gorm.DB) (uint32, error)

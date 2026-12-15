@@ -137,7 +137,26 @@ func (s *PostService) GetUserDomain(ctx context.Context, userId uint32) (string,
 		return "", err
 	}
 
-	return role.Role2Domain(getResp.Role), nil
+	return role.Role2Domain(getResp.GetRole()), nil
+}
+
+// 用户主页的内容可见范围只取决于访问者，不能借用主页主人的权限。
+func (s *PostService) userListDomains(ctx context.Context, viewerID uint32) ([]string, error) {
+	if viewerID == 0 {
+		return nil, errno.ServerErr(errno.ErrPermissionDenied, "viewer required")
+	}
+	domain, err := s.GetUserDomain(ctx, viewerID)
+	if err != nil {
+		return nil, errno.ServerErr(errno.ErrRPC, err.Error())
+	}
+	switch domain {
+	case constvar.NormalDomain:
+		return []string{constvar.NormalDomain}, nil
+	case constvar.MuxiDomain:
+		return []string{constvar.NormalDomain, constvar.MuxiDomain}, nil
+	default:
+		return nil, errno.ServerErr(errno.ErrPermissionDenied, "unknown viewer domain")
+	}
 }
 
 func withUserProfileConnectionTimeout(d time.Duration) mclient.CallOption {

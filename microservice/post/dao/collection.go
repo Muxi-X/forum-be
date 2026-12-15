@@ -80,15 +80,17 @@ func (d *Dao) ListCollectionByUserId(userId uint32, contentType uint32) ([]uint3
 	return ids, err
 }
 
-func (d *Dao) ListCollectionPostIDsByUser(userId, offset, limit, lastId uint32, pagination bool) ([]uint32, error) {
+func (d *Dao) ListCollectionPostIDsByUser(userId uint32, domains []string, offset, limit, lastId uint32, pagination bool) ([]uint32, error) {
 	var ids []uint32
 	query := d.DB.Model(&CollectionModel{}).
-		Select("content_id").
-		Where("user_id = ? AND content_type = ?", userId, constvar.CollectionPost)
+		Select("collections.content_id").
+		Joins("JOIN posts ON posts.id = collections.content_id").
+		Where("collections.user_id = ? AND collections.content_type = ?", userId, constvar.CollectionPost).
+		Where("posts.re = 0 AND posts.domain IN ?", domains)
 	if lastId != 0 {
-		query = query.Where("content_id < ?", lastId)
+		query = query.Where("collections.content_id < ?", lastId)
 	}
-	query = query.Order("created_at DESC, id DESC")
+	query = query.Order("collections.created_at DESC, collections.id DESC")
 	if pagination {
 		if limit == 0 {
 			limit = constvar.DefaultLimit

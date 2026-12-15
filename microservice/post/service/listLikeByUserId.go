@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"forum-post/dao"
 	pb "forum-post/proto"
 	logger "forum/log"
 	"forum/pkg/constvar"
@@ -12,6 +11,10 @@ import (
 func (s *PostService) ListLikeByUserId(ctx context.Context, req *pb.ListPostPartInfoRequest, resp *pb.ListPostPartInfoResponse) error {
 	logger.Info("PostService ListLikeByUserId")
 
+	domains, err := s.userListDomains(ctx, req.GetUserId())
+	if err != nil {
+		return err
+	}
 	likes, err := s.Dao.ListUserLike(req.TargetUserId)
 	if err != nil {
 		return errno.ServerErr(errno.ErrRedis, err.Error())
@@ -25,17 +28,7 @@ func (s *PostService) ListLikeByUserId(ctx context.Context, req *pb.ListPostPart
 		}
 	}
 
-	var filter = &dao.PostModel{}
-
-	domain, err := s.GetUserDomain(ctx, req.UserId)
-	if err != nil {
-		return errno.ServerErr(errno.ErrRPC, err.Error())
-	}
-	if domain == constvar.NormalDomain {
-		filter.Domain = domain
-	}
-
-	posts, err := s.Dao.ListPostInfoByPostIds(postIds, filter, req.Offset, req.Limit, req.LastId, req.Pagination)
+	posts, err := s.Dao.ListPostInfoByPostIds(postIds, domains, req.Offset, req.Limit, req.LastId, req.Pagination)
 	if err != nil {
 		return errno.ServerErr(errno.ErrListPostInfoByPostIds, err.Error())
 	}

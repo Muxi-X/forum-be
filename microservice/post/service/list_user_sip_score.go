@@ -16,7 +16,11 @@ func (s *PostService) ListUserCreatedSipScore(ctx context.Context, req *pb.ListP
 	if targetUserID == 0 {
 		targetUserID = req.GetUserId()
 	}
-	sipScores, err := s.Dao.ListSipScoreByCreator(targetUserID, req.GetOffset(), req.GetLimit(), req.GetLastId(), req.GetPagination())
+	domains, err := s.userListDomains(ctx, req.GetUserId())
+	if err != nil {
+		return err
+	}
+	sipScores, err := s.Dao.ListSipScoreByCreator(targetUserID, domains, req.GetOffset(), req.GetLimit(), req.GetLastId(), req.GetPagination())
 	if err != nil {
 		return errno.ServerErr(errno.ErrDatabase, err.Error())
 	}
@@ -30,7 +34,11 @@ func (s *PostService) ListUserCollectedSipScore(ctx context.Context, req *pb.Lis
 	if targetUserID == 0 {
 		targetUserID = req.GetUserId()
 	}
-	sipScores, err := s.Dao.ListCollectedSipScoreByUser(targetUserID, req.GetOffset(), req.GetLimit(), req.GetLastId(), req.GetPagination())
+	domains, err := s.userListDomains(ctx, req.GetUserId())
+	if err != nil {
+		return err
+	}
+	sipScores, err := s.Dao.ListCollectedSipScoreByUser(targetUserID, domains, req.GetOffset(), req.GetLimit(), req.GetLastId(), req.GetPagination())
 	if err != nil {
 		return errno.ServerErr(errno.ErrDatabase, err.Error())
 	}

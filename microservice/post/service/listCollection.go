@@ -2,10 +2,8 @@ package service
 
 import (
 	"context"
-	"forum-post/dao"
 	pb "forum-post/proto"
 	logger "forum/log"
-	"forum/pkg/constvar"
 	"forum/pkg/errno"
 )
 
@@ -14,22 +12,17 @@ import (
 func (s *PostService) ListCollection(ctx context.Context, req *pb.ListPostPartInfoRequest, resp *pb.ListPostPartInfoResponse) error {
 	logger.Info("PostService ListCollections")
 
-	postIds, err := s.Dao.ListCollectionPostIDsByUser(req.TargetUserId, req.Offset, req.Limit, req.LastId, req.Pagination)
+	domains, err := s.userListDomains(ctx, req.GetUserId())
+	if err != nil {
+		return err
+	}
+
+	postIds, err := s.Dao.ListCollectionPostIDsByUser(req.TargetUserId, domains, req.Offset, req.Limit, req.LastId, req.Pagination)
 	if err != nil {
 		return errno.ServerErr(errno.ErrDatabase, err.Error())
 	}
 
-	var filter = &dao.PostModel{}
-
-	domain, err := s.GetUserDomain(ctx, req.UserId)
-	if err != nil {
-		return errno.ServerErr(errno.ErrRPC, err.Error())
-	}
-	if domain == constvar.NormalDomain {
-		filter.Domain = domain
-	}
-
-	posts, err := s.Dao.ListPostInfoByPostIds(postIds, filter, 0, 0, 0, false)
+	posts, err := s.Dao.ListPostInfoByPostIds(postIds, domains, 0, 0, 0, false)
 	if err != nil {
 		return errno.ServerErr(errno.ErrListPostInfoByPostIds, err.Error())
 	}
