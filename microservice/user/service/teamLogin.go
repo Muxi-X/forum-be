@@ -25,13 +25,14 @@ func (s *UserService) TeamLogin(_ context.Context, req *pb.TeamLoginRequest, res
 	}
 
 	// get access token by auth code from auth-server
-	if err := auth.OauthManager.ExchangeAccessTokenWithCode(req.OauthCode); err != nil {
+	manager := auth.NewOAuthManager()
+	if err := manager.ExchangeAccessTokenWithCode(req.OauthCode); err != nil {
 		return errno.ServerErr(errno.ErrRemoteAccessToken, err.Error())
 	}
 
 	// 尝试获取 access token，
 	// 并在其中检查是否有效，如失效则尝试从 auth-server 更新
-	accessToken, err := auth.OauthManager.GetAccessToken()
+	accessToken, err := manager.GetAccessToken()
 	if err != nil {
 		return errno.ServerErr(errno.ErrLocalAccessToken, err.Error())
 	}

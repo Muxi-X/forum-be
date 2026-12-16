@@ -47,11 +47,10 @@ func main() {
 	// set var t to Global Tracer (opentracing single instance mode)
 	opentracing.SetGlobalTracer(t)
 
-	// init oauth-manager and some variables
+	// Initialize OAuth configuration.
 	if err := auth.InitVar(); err != nil {
 		log.Fatal(err)
 	}
-	auth.OauthManager.Init()
 	r := etcd.NewRegistry(
 		registry.Addrs(viper.GetString("etcd.addr")),
 		etcd.Auth(viper.GetString("etcd.username"), viper.GetString("etcd.password")),
