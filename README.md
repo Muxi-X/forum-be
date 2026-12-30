@@ -65,3 +65,27 @@ go install github.com/go-micro/generator/cmd/protoc-gen-micro@latest
 ```
 protoc --proto_path=. --go_out=:. --micro_out=. path/your.proto
 ```
+
+### Nacos 配置客户端
+
+各微服务通过根模块 `config.Init` 一次性读取 Nacos 配置；服务注册仍使用原有 etcd / Kubernetes，
+不受 Nacos SDK 升级影响。Nacos Go SDK 统一为 v2.3.6，原 `NACOSDSN` 的 namespace、group、
+dataId、username/password 格式保持不变。例如：
+
+```
+NACOSDSN=nacos.example.internal:8848?namespace=forum&group=PROD&dataId=service.yaml&username=example&password=example
+```
+
+生产部署前，除原 HTTP 端口（用于认证等）外，还要确认各容器能访问对应的客户端 gRPC 端口
+（默认 HTTP 端口 + 1000，例如 8848 → 9848）；反向代理或外置端口映射也须能转发该端口。
+未设置 `NACOSDSN` 时保留本地配置文件加载；已配置 Nacos 时，SDK 配置读取失败、配置不存在/为空
+或 YAML 解析失败将明确使启动失败。本次保留 SDK 默认快照策略（远程失败时仍可能读取 SDK 本地快照）。
+
+可选集成测试仅应指向**本地隔离的、启用了认证并已创建独立 namespace 的 Nacos 实例**：
+
+```sh
+FORUM_NACOS_TEST_DSN='127.0.0.1:18848?namespace=local-sdk-test&username=example&password=example' go test ./config -run TestNacosIntegration -count=1
+```
+
+测试使用随机 dataId 写入并清理测试数据，验证真实 `config.Init`、group 和 namespace 隔离、
+认证失败（无本地快照的配置）、缺失配置以及无效 YAML 的读取行为。
