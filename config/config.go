@@ -99,6 +99,7 @@ func GetConfigFromNacos(env string) (string, error) {
 		Password:            pass,
 		TimeoutMs:           5000,
 		NotLoadCacheAtStart: true,
+		DisableUseSnapShot:  true, // 请求失败必须报告错误，不允许隐式使用旧配置。
 		CacheDir:            "/tmp/nacos/cache",
 		LogDir:              "/tmp/nacos/log",
 	}

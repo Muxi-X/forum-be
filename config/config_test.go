@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/nacos-group/nacos-sdk-go/v2/clients"
+	"github.com/nacos-group/nacos-sdk-go/v2/clients/cache"
 	"github.com/nacos-group/nacos-sdk-go/v2/common/constant"
+	"github.com/nacos-group/nacos-sdk-go/v2/util"
 	"github.com/nacos-group/nacos-sdk-go/v2/vo"
 	"github.com/spf13/viper"
 )
@@ -136,6 +138,40 @@ func TestNacosIntegration(t *testing.T) {
 	t.Setenv(NACOS_ENV, fmt.Sprintf("%s:%d?%s", server, port, wrongAuth.Encode()))
 	if got, err := GetConfigFromNacos(NACOS_ENV); err == nil || strings.TrimSpace(got) != "" {
 		t.Fatal("invalid credentials must not retrieve a fresh configuration")
+	}
+
+	// Warm the exact cache key used by startup, then repeat the same denied
+	// request. A fresh-key check alone does not exercise SDK snapshot fallback.
+	setDSN(namespace, group, authID)
+	cacheDir := "/tmp/nacos/cache/config"
+	cacheKey := util.GetConfigCacheKey(authID, group, namespace)
+	t.Cleanup(func() {
+		// Remove only the unique fixture files owned by this test.
+		for _, path := range []string{cache.GetFileName(cacheKey, cacheDir), cache.GetConfigEncryptedDataKeyFileName(cacheKey, cacheDir)} {
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				t.Error("failed to remove isolated snapshot fixture")
+			}
+		}
+	})
+	if got, err := GetConfigFromNacos(NACOS_ENV); err != nil || got != content {
+		t.Fatalf("could not warm isolated configuration snapshot: err=%v", err)
+	}
+	if got, err := cache.ReadConfigFromFile(cacheKey, cacheDir); err != nil || got != content {
+		t.Fatal("expected an actual local SDK snapshot before checking invalid credentials")
+	}
+	t.Setenv(NACOS_ENV, fmt.Sprintf("%s:%d?%s", server, port, wrongAuth.Encode()))
+	if got, err := GetConfigFromNacos(NACOS_ENV); err == nil || strings.TrimSpace(got) != "" {
+		t.Fatal("invalid credentials must not recover a previously cached configuration")
+	}
+	// With a configured remote source, startup must also fail instead of
+	// reading the explicit local development YAML.
+	viper.Reset()
+	localPath := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(localPath, []byte("local_name: local-fixture\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Init(localPath, "FORUM_FIXTURE"); err == nil || viper.GetString("local_name") != "" {
+		t.Fatal("startup with denied Nacos and a warm snapshot must fail closed")
 	}
 	publish(badID, "local_name: [")
 	setDSN(namespace, group, badID)
